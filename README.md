@@ -22,6 +22,12 @@
   <img src="https://img.shields.io/badge/dev.to-0A0A0A?style=for-the-badge&logo=devdotto&logoColor=white" />
 </a>
 
+<br/>
+
+<a href="https://dev.to/devteam/congrats-to-the-summer-bug-smash-winners-50ei">
+  <img src="https://img.shields.io/badge/🏆_Best_Use_of_Google_AI-DEV_Summer_Bug_Smash_2026-4285F4?style=for-the-badge&logo=google&logoColor=white" />
+</a>
+
 </div>
 
 ---
@@ -41,6 +47,65 @@ I don't prototype and move on. I **design, build, ship, and own** end-to-end sys
 ### 🏛️ Founder — SQLumina *(Deployed · Pre-Launch)*
 
 My most ambitious product yet. **SQLumina is a large-scale SQL learning SaaS platform** — designed from the ground up to be the definitive place where people go to master SQL. Not just a query tool, but a complete learning environment.
+
+---
+
+### 🏆 Best Use of Google AI — Winner, DEV Summer Bug Smash 2026 *(powered by Sentry)*
+
+Won the **Best Use of Google AI** prize in DEV's *Clear the Lineup* challenge for finding, fixing and testing a **silent data-corruption bug in n8n's AI Agent node**, and for using **Gemini** and **Sentry's Seer** to cross-check the root cause. Prize: **$200** and the **"Best Google AI Usage"** winner badge on DEV.
+
+**The bug:** with Batch Processing on (batch size ≥ 2), two items calling tools in the same round shared one tool-call history, so one item's context leaked into the other's or was dropped. No error, no warning, just a wrong answer built from someone else's data.
+
+**Root cause:** `executeBatch.ts` kept only the first item's `previousRequests` when merging a round, and `buildSteps.ts` spliced whatever survived into *every* item's steps with no per-item filtering.
+
+**The fix (three small, surgical changes):** tag each tool-call step with its `itemIndex` · merge every item's history instead of keeping only the first · filter each item's history by its own index on the way back in.
+
+**Key highlights:** Wrote a deterministic failing regression test *before* touching source; 2 new tests fail on the old code and pass on the fix, with all **338 existing agent tests** still green · Demonstrated the leak with a real-code Sentry harness: warnings and `cross_item_leak_detected: true` before, zero warnings after · **Seer** independently found the same mechanism, and its autofix shipped with **no tests**, which n8n's guidelines require · **Gemini** diagnosed the bug, explained why a partial fix would trade contamination for data loss, and reviewed the final diff; I caught one non-bug in its answer · Deliberately left the shared per-item `iterationCount` as a documented follow-up to keep the diff small and reviewable
+
+**Stack:** TypeScript · n8n (AI Agent node) · Vitest · Sentry · Seer · Gemini
+
+[![PR](https://img.shields.io/badge/n8n_PR_%2334360-6366f1?style=flat-square&logo=github)](https://github.com/n8n-io/n8n/pull/34360)
+[![Issue](https://img.shields.io/badge/Issue_%2334359-181717?style=flat-square&logo=github)](https://github.com/n8n-io/n8n/issues/34359)
+[![Winners List](https://img.shields.io/badge/DEV_Winners_List-0A0A0A?style=flat-square&logo=devdotto&logoColor=white)](https://dev.to/devteam/congrats-to-the-summer-bug-smash-winners-50ei)
+[![DEV Profile](https://img.shields.io/badge/dev.to-yuva__kunaal-0A0A0A?style=flat-square&logo=devdotto&logoColor=white)](https://dev.to/yuva_kunaal)
+
+---
+
+### 🧪 QueryVerdict *(Open Source · MIT · v1.1.0)*
+
+> **Your query passed. Did your data?**
+
+A **SQL workspace that runs entirely in your browser tab and measures what your query did to your rows.** A query can run without an error and still be wrong: a join copies some rows and drops others, a total counts a payment twice, one NULL makes `NOT IN` return nothing. QueryVerdict counts each step with **DuckDB compiled to WebAssembly** and shows the evidence. **No backend, no account, files never uploaded.**
+
+On the bundled practice data, a revenue query that runs cleanly reports **11134.00**; counting each purchase once gives **9004.00**. QueryVerdict finds the join fan-out and shows the exact figure.
+
+**Two analyses:**
+- **Verdict:** exact, cross-validated counts for one join (matched, multiplied and dropped rows, NULL and duplicate keys) plus a check of the expectations you declare, each held, violated with evidence, or unchecked with a reason
+- **Query checks:** whole-query, step-by-step measurements across CTEs, subqueries, any number of joins, `WHERE`, `GROUP BY`, `HAVING`, `QUALIFY`, `DISTINCT`, set operations and `LIMIT`
+
+**What it catches:** inflated `SUM`/`COUNT`/`AVG` · join fan-out and many-to-many matches · rows silently dropped · `WHERE` undoing a `LEFT JOIN` · `NOT IN` meeting a NULL · `= NULL` · `LIMIT` without `ORDER BY` · `DISTINCT` hiding copies · `AVG` skipping NULLs · keys that differ by spaces or case · `TRY_CAST` failures · the step where a result went empty
+
+**Key highlights:** Reads **DuckDB's own parse tree** and builds read-only probes from it, instead of guessing from SQL text · Findings follow a strict **taxonomy** (confirmed issue · suspicious pattern · unsupported · expectation violation); an unsupported or unanalysed query is never reported as passing, and every report says what was *not* checked · **Query Flow** drawing the join with measured row counts · **Row tracing** from a result row back to its source rows, with copies marked · **Practice traps:** eleven broken queries beside their fixes · **CaseLink:** share a query or investigation as a link or `.qvcase` file, with consent preview, strict validation and a **Reproduce** check that compares every measurement · Folders (schema-style isolation), profiler and data-quality rules, CSV/TSV/JSON/Parquet import, charts, exports, themes and full keyboard use · **Privacy by enforcement:** engine locked down before any SQL runs (no network, only imported files readable), strict CSP, DuckDB extensions pinned and checked against SHA-256 hashes
+
+**Built with a deliberate multi-agent engineering process:** I directed **Claude Code as implementer and Codex as an independent reviewer** under a written rulebook (`AGENTS.md`) with the maintainer approving every merge · Specs, ADR-style decision log and progress log kept in `docs/` · An agent's first review came back **NO-GO** and every finding was fixed before merge · Honesty rules: no fabricated benchmarks, tested limits only, unverified browsers and screen readers listed openly
+
+**Verification:** **~58K lines of TypeScript** across **81 commits and 20 merged PRs** · **969 unit tests** (Vitest, including real-engine tests) · **1,068 end-to-end tests** passing in Chromium, Firefox and WebKit (Playwright, axe accessibility checks) · A **brute-force Python oracle** that independently computes the expected answers for Verdict and the demo data · Import-boundary lint (the `core` engine never depends on React) and repository, artifact and credential checks in CI
+
+**Stack:** TypeScript · React 19 · Vite · DuckDB-WASM · CodeMirror 6 · Vitest · Playwright · Python (oracle tests) · GitHub Actions
+
+**Architecture:**
+```
+Your files / SQL → DuckDB-WASM (worker, locked down) → DuckDB parse tree
+                                   ├─→ Verdict       (one join, cross-validated)
+                                   └─→ Query checks  (read-only probes per step)
+                   → Results · Charts · Profiles → CaseLink / .qvcase (only if you share)
+```
+
+> **Status:** runs locally via `npm ci && npm run build && npm run preview`. Not deployed yet; a public site follows once browser support and dataset limits are confirmed by measurement.
+
+[![GitHub](https://img.shields.io/badge/GitHub-181717?style=flat-square&logo=github)](https://github.com/Yuvakunaal/queryverdict)
+[![CI](https://github.com/Yuvakunaal/queryverdict/actions/workflows/ci.yml/badge.svg)](https://github.com/Yuvakunaal/queryverdict/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/licence-MIT-blue.svg?style=flat-square)](https://github.com/Yuvakunaal/queryverdict/blob/main/LICENSE)
 
 ---
 
@@ -148,6 +213,15 @@ An **open source Agent Skill** that guides AI agents to generate clean, bizarre,
 
 ## 🌍 Open Source Contributions
 
+### 🏆 n8n — Silent Bug Fix in the AI Agent Node
+
+Fixed a silent cross-item data leak in **[n8n](https://github.com/n8n-io/n8n)**'s AI Agent batch processing, with regression tests. This work won **Best Use of Google AI** at DEV Summer Bug Smash 2026 (see *What's New* above).
+
+[![PR](https://img.shields.io/badge/PR_%2334360-n8n-6366f1?style=flat-square&logo=github)](https://github.com/n8n-io/n8n/pull/34360)
+[![Issue](https://img.shields.io/badge/Issue_%2334359-181717?style=flat-square&logo=github)](https://github.com/n8n-io/n8n/issues/34359)
+
+---
+
 ### ⚡ Agenta — Open-Source Contributor
 
 Contributed to **[Agenta](https://github.com/Agenta-AI/agenta)**, an open-source platform for building and evaluating LLM applications.
@@ -180,6 +254,15 @@ My contribution focused on strengthening API reliability through **regression an
 - **Glassmorphic UI, Dark/Light Theming, SSE** — Real-time UX, modern design patterns
 - **Vibe Coding** — Rapid, intuitive product iteration with a sharp sense of feel and function
 
+### 🧪 AI Evaluation & Quality Assurance
+- **LLM Output & AI Agent Evaluation** — Checking model reasoning and agent behaviour against real evidence (logs, tool calls, test output), not surface plausibility
+- **Rubric-Based Scoring & Model Comparison** — Anchored scales, paired comparisons and consistent judgments with specific written rationale
+- **Behavioral Issue Analysis** — Separating confirmed failures from suspicious patterns, with reproducible evidence for each
+- **Critical Verification of AI Output** — Cross-checking Gemini and Seer against the real code; caught a non-bug and a missing-tests gap in AI suggestions
+- **Regression Testing & Test Design** — Failing test first, known-answer fixtures, independent oracle tests, cross-browser end-to-end suites
+- **Evidence-Checked Grading** — Built systems where an AI grader must quote the user's own words before it can claim a mistake (Local AI Interviewer)
+- **Technical Writing** — Clear, reproducible write-ups, PR descriptions and documented follow-ups
+
 ### 🤖 AI, GenAI & LLM Engineering
 - **Large Language Models** — Claude, GPT, Gemini, Mistral, DeepSeek, LLaMA, Qwen, Gemma 4
 - **Multi-Agent Orchestration** — Designing intelligent pipelines with layered, specialized agent roles
@@ -206,6 +289,7 @@ My contribution focused on strengthening API reliability through **regression an
 | Project | What It Does | Stack Highlights | Status |
 |---|---|---|---|
 | **SQLumina** | Large-scale SQL learning SaaS platform — structured lessons, practice environments, progressive challenges | SaaS · Full-Stack | 🟡 Deployed · Pre-Launch |
+| **QueryVerdict** | Browser-only SQL workspace that measures what a query did to its rows: join fan-out, double-counted totals, `NOT IN` NULL traps. Verdict + Query checks, row tracing, CaseLink sharing. 969 unit + 1,068 e2e tests | TypeScript · React · DuckDB-WASM · Playwright · Vitest | 🟢 Open Source · v1.1.0 |
 | **Local AI Interviewer** | Private, local-first mock interview app — evidence-checked grading, adaptive follow-ups, offline resume intelligence, voice answers, scored reports. Runs on your own machine via Ollama | Python · FastAPI · SQLite · Ollama · React · TypeScript | 🟢 Open Source · Released |
 | **Repository File Count** | Browser-based GitHub repository analyzer — file composition, code/non-code breakdown, repo health, PR analytics & search | TanStack Start · TypeScript · React · Tailwind CSS · GitHub API | 🟢 Live |
 | **AI Interview SDK** | Open-source SDK for embedding AI-scored, rubric-based interviews into any app — client & server modes, fairness testing built in | TypeScript · React · OpenAI/Claude/Gemini/Deepgram/ElevenLabs | 🟢 Published on npm |
@@ -260,6 +344,7 @@ Yuva Satya Kunaal Boggavarapu
 - 💻 **200+ LeetCode problems solved** (Top 18%)
 - ⭐ **HackerRank Master** — Python 5★ · Problem Solving 4★
 - 🍴 **CodeChef 2★ Rated Coder**
+- 🏆 **Best Use of Google AI — Winner, DEV Summer Bug Smash 2026** (powered by Sentry) · $200 prize + "Best Google AI Usage" badge · [PR #34360](https://github.com/n8n-io/n8n/pull/34360) · [Winners List](https://dev.to/devteam/congrats-to-the-summer-bug-smash-winners-50ei)
 - 🏅 **dev.to Gemma 4 Challenge — Completion Badge Earned** (CommitAI)
 - 📜 Certified by **HackerRank, IBM, Infosys, Salesforce, NASSCOM, IIT Hyderabad**, CBIT GenAI Program
 
@@ -268,6 +353,7 @@ Yuva Satya Kunaal Boggavarapu
 ## 🎯 What I'm Ready For
 
 **Target Roles**
+- AI Evaluation / AI Training Specialist
 - GenAI / AI Engineer
 - Data Engineer · Data Analyst
 - SaaS Founder / Indie Builder
@@ -276,6 +362,7 @@ Yuva Satya Kunaal Boggavarapu
 
 **What I Bring**
 - End-to-end product ownership — idea → architecture → deployment → users
+- Evidence-based AI evaluation: rubric scoring, behavioral issue analysis, reproducible findings
 - Multi-agent AI system design and orchestration
 - Production data pipelines and intelligent automation
 - A sharp eye for UX, performance, and reliability
@@ -285,11 +372,24 @@ Yuva Satya Kunaal Boggavarapu
 
 ## 🎯 Skills and Expertise
 
+### 🧪 AI Evaluation & QA
+
+![LLM Evaluation](https://img.shields.io/badge/LLM_Output_Evaluation-6366f1?style=for-the-badge)
+![Agent Evaluation](https://img.shields.io/badge/AI_Agent_Evaluation-4F46E5?style=for-the-badge)
+![Rubric Scoring](https://img.shields.io/badge/Rubric--Based_Scoring-0EA5E9?style=for-the-badge)
+![Model Comparison](https://img.shields.io/badge/Model_Comparison-06B6D4?style=for-the-badge)
+![Behavioral Analysis](https://img.shields.io/badge/Behavioral_Issue_Analysis-8B5CF6?style=for-the-badge)
+![Data Annotation](https://img.shields.io/badge/Data_Annotation-14B8A6?style=for-the-badge)
+![Quality Assurance](https://img.shields.io/badge/Quality_Assurance-22C55E?style=for-the-badge)
+![Technical Writing](https://img.shields.io/badge/Technical_Writing-F59E0B?style=for-the-badge)
+![Root Cause Analysis](https://img.shields.io/badge/Root_Cause_Analysis-EF4444?style=for-the-badge)
+
 ### ⚡ Core Languages
 
 ![Python](https://img.shields.io/badge/Python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)
 ![JavaScript](https://img.shields.io/badge/JavaScript-323330?style=for-the-badge&logo=javascript&logoColor=F7DF1E)
 ![SQL](https://img.shields.io/badge/SQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)
 
 
 ### 🚀 Backend & APIs
@@ -304,6 +404,7 @@ Yuva Satya Kunaal Boggavarapu
 
 ![MySQL](https://img.shields.io/badge/MySQL-4479A1?style=for-the-badge&logo=mysql&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-07405E?style=for-the-badge&logo=sqlite&logoColor=white)
+![DuckDB](https://img.shields.io/badge/DuckDB-FFF000?style=for-the-badge&logo=duckdb&logoColor=black)
 ![Neon](https://img.shields.io/badge/Neon-00E599?style=for-the-badge&logo=neon&logoColor=black)
 ![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
 ![Firebase](https://img.shields.io/badge/Firebase-FFCA28?style=for-the-badge&logo=firebase&logoColor=black)
@@ -322,6 +423,10 @@ Yuva Satya Kunaal Boggavarapu
 ![Docker](https://img.shields.io/badge/Docker-2496ED?style=for-the-badge&logo=docker&logoColor=white)
 ![Postman](https://img.shields.io/badge/Postman-FF6C37?style=for-the-badge&logo=postman&logoColor=white)
 ![CLI](https://img.shields.io/badge/CLI-121011?style=for-the-badge&logo=gnubash&logoColor=white)
+![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)
+![Vitest](https://img.shields.io/badge/Vitest-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)
+![GitHub Actions](https://img.shields.io/badge/GitHub_Actions-2088FF?style=for-the-badge&logo=githubactions&logoColor=white)
+![Sentry](https://img.shields.io/badge/Sentry-362D59?style=for-the-badge&logo=sentry&logoColor=white)
 
 
 ### 🎨 Design & Deployment
@@ -350,6 +455,7 @@ Yuva Satya Kunaal Boggavarapu
 
 ![Claude](https://img.shields.io/badge/Claude-F97316?style=for-the-badge&logo=anthropic&logoColor=white)
 ![Codex](https://img.shields.io/badge/Codex-412991?style=for-the-badge&logo=openai&logoColor=white)
+![Seer](https://img.shields.io/badge/Sentry_Seer-362D59?style=for-the-badge&logo=sentry&logoColor=white)
 ![Ollama](https://img.shields.io/badge/Ollama-000000?style=for-the-badge&logo=ollama&logoColor=white)
 ![Gemini](https://img.shields.io/badge/Gemini-4285F4?style=for-the-badge&logo=google&logoColor=white)
 ![DeepSeek](https://img.shields.io/badge/DeepSeek-4D6BFE?style=for-the-badge&logoColor=white)
